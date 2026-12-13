@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Einkaufsliste</title>
+  <meta name="description" content="Geteilte Einkaufsliste mit Live-Sync und Import aus Text, WhatsApp und Rezept-Links.">
+  <meta name="theme-color" content="#1f7a4d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Einkauf">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <button id="listBtn" class="list-switch" aria-haspopup="dialog">
+      <span id="listName">Einkaufsliste</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+    </button>
+    <span id="sync" class="sync" aria-live="polite"></span>
+    <button id="shareBtn" class="icon-btn" title="Teilen" aria-label="Liste teilen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>
+    </button>
+  </header>
+
+  <form id="addForm" class="add" autocomplete="off">
+    <input id="addInput" type="text" enterkeyhint="done" placeholder="z. B. 2 l Milch, Brot, 500 g Mehl" aria-label="Artikel hinzufügen">
+    <button type="submit" class="primary" aria-label="Hinzufügen">+</button>
+    <button type="button" id="importBtn" class="secondary">Import</button>
+  </form>
+
+  <main id="list" aria-live="polite"></main>
+
+  <p id="empty" class="empty" hidden>
+    Noch nichts auf der Liste.<br>
+    Tippe oben einen Artikel ein oder hol dir mit <b>Import</b> eine ganze Liste
+    aus WhatsApp, Notizen oder einem Rezept.
+  </p>
+
+  <div id="toast" class="toast" role="status" hidden><span></span><button type="button" hidden>Rückgängig</button></div>
+
+  <!-- Listen wählen, anlegen, beitreten -->
+  <dialog id="dlgLists">
+    <form method="dialog" class="sheet">
+      <h2>Meine Listen</h2>
+      <ul id="listsUl" class="choices"></ul>
+      <div class="row">
+        <input id="newListName" type="text" placeholder="Name der neuen Liste" maxlength="80">
+        <button type="button" id="createList" class="primary">Anlegen</button>
+      </div>
+      <div class="row" id="joinRow">
+        <input id="joinCode" type="text" placeholder="Einladungscode" autocapitalize="characters" maxlength="14">
+        <button type="button" id="joinBtn" class="secondary">Beitreten</button>
+      </div>
+      <details class="manage">
+        <summary>Diese Liste verwalten</summary>
+        <div class="row">
+          <input id="renameInput" type="text" maxlength="80" aria-label="Neuer Name">
+          <button type="button" id="renameBtn" class="secondary">Umbenennen</button>
+        </div>
+        <button type="button" id="leaveBtn" class="danger"></button>
+      </details>
+      <button class="close" value="close">Schliessen</button>
+    </form>
+  </dialog>
+
+  <!-- Teilen -->
+  <dialog id="dlgShare">
+    <form method="dialog" class="sheet">
+      <h2>Liste teilen</h2>
+      <div id="shareCloud">
+        <p>Wer diesen Code oder Link hat, kann die Liste sehen und bearbeiten. Änderungen erscheinen bei allen sofort.</p>
+        <p class="code" id="shareCode"></p>
+        <div class="row wrap">
+          <button type="button" id="shareLink" class="primary">Einladungslink senden</button>
+          <button type="button" id="copyLink" class="secondary">Link kopieren</button>
+        </div>
+        <button type="button" id="renewCode" class="link">Neuen Code erzeugen (alter wird ungültig)</button>
+      </div>
+      <div id="shareLocal">
+        <p>Diese App speichert gerade nur auf diesem Gerät. Für gemeinsames Bearbeiten mit Live-Sync muss sie
+        einmalig mit Supabase verbunden werden (Anleitung im README).</p>
+      </div>
+      <hr>
+      <p>Liste als Text verschicken (z. B. per WhatsApp):</p>
+      <button type="button" id="shareText" class="secondary">Als Text teilen</button>
+      <button class="close" value="close">Schliessen</button>
+    </form>
+  </dialog>
+
+  <!-- Import -->
+  <dialog id="dlgImport">
+    <form method="dialog" class="sheet wide" id="importForm">
+      <section id="impStep1">
+        <h2>Liste importieren</h2>
+        <p class="hint">Füge Text aus WhatsApp, Notizen, E-Mail oder einer Webseite ein, oder einen Link zu einem Rezept.
+          Aufzählungszeichen, Kästchen, Mengen und Zeitstempel werden automatisch erkannt.</p>
+        <textarea id="impText" rows="9" placeholder="- 2 l Milch&#10;- Eier, Brot&#10;- 500 g Mehl&#10;&#10;oder https://…/rezept"></textarea>
+        <div class="row wrap">
+          <button type="button" id="impPaste" class="secondary">Aus Zwischenablage</button>
+          <label class="secondary file">Textdatei<input id="impFile" type="file" accept=".txt,.csv,.md,text/plain,text/csv,text/markdown" hidden></label>
+        </div>
+        <p id="impError" class="error" hidden></p>
+        <div class="actions">
+          <button value="cancel" class="secondary">Abbrechen</button>
+          <button type="button" id="impNext" class="primary">Weiter</button>
+        </div>
+      </section>
+      <section id="impStep2" hidden>
+        <h2 id="impTitle">Vorschau</h2>
+        <div id="impServings" class="servings" hidden>
+          Rezept für <b id="impServFrom"></b> Portionen, ich brauche
+          <input id="impServTo" type="number" min="1" max="99" inputmode="numeric"> Portionen
+        </div>
+        <button type="button" id="impRecipe" class="link" hidden></button>
+        <p class="hint">Häkchen weg = nicht übernehmen. Zeilen kannst du direkt bearbeiten.</p>
+        <ul id="impRows" class="preview"></ul>
+        <div class="actions">
+          <button type="button" id="impBack" class="secondary">Zurück</button>
+          <button type="button" id="impApply" class="primary">Übernehmen</button>
+        </div>
+      </section>
+    </form>
+  </dialog>
+
+  <!-- Artikel bearbeiten -->
+  <dialog id="dlgEdit">
+    <form method="dialog" class="sheet" id="editForm">
+      <h2>Artikel bearbeiten</h2>
+      <label>Artikel mit Menge
+        <input id="editText" type="text" maxlength="160">
+      </label>
+      <label>Abteilung
+        <select id="editCat"></select>
+      </label>
+      <div class="actions">
+        <button type="button" id="editDelete" class="danger">Löschen</button>
+        <button value="cancel" class="secondary">Abbrechen</button>
+        <button value="save" class="primary">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
