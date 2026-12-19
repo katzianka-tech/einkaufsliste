@@ -93,6 +93,18 @@ Die Projekt-ID ist der Teil vor `.supabase.co` in deiner Project URL.
 - Gegen massenhaftes Anlegen anonymer Konten durch Fremde kann man in Supabase ein CAPTCHA aktivieren.
   Für eine Familien-App meist unnötig.
 
+## Farbe des Jahres
+
+Die Hauptfarbe folgt der Pantone Color of the Year, derzeit 2027 "Aqua Splash" (PANTONE 14-4812). Pantone veröffentlicht keinen offiziellen Hex-Wert, `#85ced1` ist eine Annäherung.
+
+Wechsel auf eine neue Jahresfarbe (jeweils nach der Bekanntgabe Anfang Dezember):
+
+1. In `css/style.css` oben `--brand`, `--on-brand`, `--accent` und `--accent-soft` anpassen, im Dunkelmodus `--accent`.
+2. Kontrast prüfen: Text auf `--brand` und `--accent` auf Weiss mind. 4.5:1 (WCAG AA). Helle Jahresfarben brauchen dunklen Text, dunkle Jahresfarben hellen.
+3. `theme-color` in `index.html` und `theme_color` in `manifest.webmanifest` setzen.
+4. `icons/icon.svg` umfärben und die PNG-Icons neu erzeugen.
+5. `VERSION` in `sw.js` erhöhen.
+
 ## Für Entwickler
 
 ```bash
