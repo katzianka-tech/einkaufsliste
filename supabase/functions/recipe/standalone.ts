@@ -202,9 +202,32 @@ async function fetchPage(url, fetchImpl) {
   throw Object.assign(new Error('Zu viele Weiterleitungen'), { status: 502 });
 }
 
-async function handle(req, fetchImpl = fetch) {
+/**
+ * Prüft bei Supabase Auth, ob die Anfrage von einer angemeldeten Person kommt (auch anonym angemeldet).
+ * Funktioniert mit alten (JWT-Secret) und neuen Schlüsseln, deshalb kann "Verify JWT" im Dashboard aus sein.
+ */
+async function isSignedIn(req, fetchImpl, opts) {
+  const auth = req.headers.get('authorization') || '';
+  const apikey = req.headers.get('apikey') || opts.apiKey || '';
+  if (!/^Bearer\s+\S+/i.test(auth) || !apikey) return false;
+  try {
+    const res = await fetchImpl(opts.authUrl, { headers: { Authorization: auth, apikey }, signal: AbortSignal.timeout(5000) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * opts.authUrl: Adresse von Supabase Auth (…/auth/v1/user). Ist sie gesetzt, werden nur angemeldete Anfragen bedient.
+ * opts.apiKey:  Ersatz-Schlüssel, falls die Anfrage keinen "apikey"-Header mitschickt.
+ */
+async function handle(req, fetchImpl = fetch, opts = {}) {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'Nur POST' }, 405);
+  if (opts.authUrl && !(await isSignedIn(req, fetchImpl, opts))) {
+    return json({ error: 'Nicht angemeldet. Bitte die App neu laden.' }, 401);
+  }
 
   let url;
   try {
@@ -229,4 +252,7 @@ async function handle(req, fetchImpl = fetch) {
   }
 }
 
-Deno.serve((req) => handle(req));
+Deno.serve((req) => handle(req, fetch, {
+  authUrl: `${Deno.env.get('SUPABASE_URL')}/auth/v1/user`,
+  apiKey: Deno.env.get('SUPABASE_ANON_KEY'),
+}));

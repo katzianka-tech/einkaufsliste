@@ -81,3 +81,22 @@ test('Funktion: Seite ohne Rezept gibt verständlichen Hinweis', async () => {
   assert.equal(res.status, 422);
   assert.match((await res.json()).error, /keine Rezeptdaten/);
 });
+
+test('Anmeldeprüfung: ohne gültige Anmeldung kein Abruf', async () => {
+  const opts = { authUrl: 'https://proj.supabase.co/auth/v1/user' };
+  const calls = [];
+  const fakeFetch = async (url, init) => {
+    calls.push(url);
+    if (url === opts.authUrl) return new Response('{}', { status: init.headers.Authorization === 'Bearer gut' ? 200 : 401 });
+    return new Response(JSONLD_PAGE);
+  };
+  const req = (headers) => new Request('https://f/recipe', { method: 'POST', headers, body: JSON.stringify({ url: 'https://rezepte.example/x' }) });
+
+  assert.equal((await handle(req({}), fakeFetch, opts)).status, 401, 'ohne Header');
+  assert.equal(calls.length, 0, 'ohne Header wird nicht einmal Supabase gefragt');
+  assert.equal((await handle(req({ authorization: 'Bearer schlecht', apikey: 'k' }), fakeFetch, opts)).status, 401, 'falsches Token');
+  assert.ok(!calls.includes('https://rezepte.example/x'), 'Seite wird ohne Anmeldung nicht geladen');
+  const ok = await handle(req({ authorization: 'Bearer gut', apikey: 'k' }), fakeFetch, opts);
+  assert.equal(ok.status, 200, 'gültige Anmeldung');
+  assert.equal((await handle(req({ authorization: 'Bearer gut' }), fakeFetch, { ...opts, apiKey: 'ersatz' })).status, 200, 'Ersatz-Schlüssel');
+});

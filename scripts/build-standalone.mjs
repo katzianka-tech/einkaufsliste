@@ -18,7 +18,7 @@ export function buildStandalone() {
     '',
     strip(readFileSync(dir + 'handler.js', 'utf8')).trim(),
     '',
-    'Deno.serve((req) => handle(req));',
+    "Deno.serve((req) => handle(req, fetch, {\n  authUrl: `${Deno.env.get('SUPABASE_URL')}/auth/v1/user`,\n  apiKey: Deno.env.get('SUPABASE_ANON_KEY'),\n}));",
     '',
   ].join('\n');
 }

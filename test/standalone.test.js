@@ -12,12 +12,13 @@ test('standalone.ts ist aktuell (sonst: npm run build:function)', () => {
 test('standalone.ts läuft eigenständig ohne Imports', async () => {
   assert.doesNotMatch(file, /^\s*(import|export)\s/m);
   let served;
-  const Deno = { serve: (fn) => { served = fn; } };
+  const Deno = { serve: (fn) => { served = fn; }, env: { get: (k) => ({ SUPABASE_URL: 'https://proj.supabase.co', SUPABASE_ANON_KEY: 'k' })[k] } };
   // Datei ausführen wie Deno es täte, mit nachgebildetem Deno.serve
   new Function('Deno', file)(Deno);
   assert.equal(typeof served, 'function');
-  const res = await served(new Request('https://f/recipe', { method: 'POST', body: '{"url":"http://127.0.0.1/"}' }));
-  assert.equal(res.status, 400);
+  // Ohne Anmeldung: 401, bevor irgendetwas geladen wird
+  const res = await served(new Request('https://f/recipe', { method: 'POST', body: '{"url":"https://a.example/"}' }));
+  assert.equal(res.status, 401);
   const opt = await served(new Request('https://f/recipe', { method: 'OPTIONS' }));
   assert.equal(opt.headers.get('access-control-allow-origin'), '*');
 });
