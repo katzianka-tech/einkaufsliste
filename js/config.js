@@ -5,5 +5,5 @@
 // geschützt werden die Daten durch die Regeln in supabase/schema.sql.
 // NIEMALS den "service_role"/"secret" Schlüssel hier eintragen.
 
-export const SUPABASE_URL = '';
-export const SUPABASE_ANON_KEY = '';
+export const SUPABASE_URL = 'https://malqwvgiogxdnaendlsx.supabase.co';
+export const SUPABASE_ANON_KEY = 'sb_publishable_bdyGb3EU0lSgS1HnFrTC7g_JZvUEcNh';
