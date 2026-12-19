@@ -158,7 +158,7 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 }
 
 .servings { background: var(--accent-soft); border-radius: var(--radius); padding: 10px 12px; font-size: .92rem; }
-.servings input { width: 70px; padding: 6px 8px; display: inline-block; }
+.servings input[type=number] { width: 70px; padding: 6px 8px; display: inline-block; }
 .preview { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 48vh; overflow: auto; }
 .preview li { display: flex; align-items: center; gap: 8px; }
 .preview input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
@@ -166,3 +166,8 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 .preview li.off input[type=text] { opacity: .45; text-decoration: line-through; }
 .preview .cat { font-size: .72rem; color: var(--muted); white-space: nowrap; width: 88px; overflow: hidden; text-overflow: ellipsis; flex: none; }
 @media (max-width: 420px) { .preview .cat { display: none; } }
+
+.file { cursor: pointer; }
+.progress { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; color: var(--muted); }
+.progress progress { width: 100%; height: 8px; accent-color: var(--accent); }
+textarea.drop { outline: 2px dashed var(--accent); }

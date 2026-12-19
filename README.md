@@ -18,6 +18,9 @@ Geteilte Einkaufsliste fürs Handy (installierbare Web-App). Mehrere Leute bearb
   - Rezepttext: "Zutaten für 4 Personen" wird als Portionenzahl erkannt, die Anleitung danach ignoriert
   - Textdateien (.txt, .csv, .md)
 - **Rezept-Links:** Link einfügen, die App holt die Zutaten von der Seite. Portionen lassen sich umrechnen.
+- **Screenshots und Fotos** (z. B. von Instagram-Rezepten): Bild wählen, einfügen (Cmd+V) oder ins Textfeld ziehen.
+  Der Text wird direkt auf dem Gerät erkannt (Tesseract.js), das Bild wird nicht hochgeladen. Benutzernamen,
+  "Gefällt … Mal", Hashtags und die Anleitung werden herausgefiltert. Mehrere Bilder auf einmal gehen auch.
 - **Teilen aus anderen Apps** (Android): In WhatsApp oder Chrome auf "Teilen" → "Einkauf" tippen.
 - **Zusammenführen:** `2 l Milch` + `1 l Milch` = `3 l Milch`, `500 g` + `1 kg` = `1,5 kg`.
 - **Sortiert nach Abteilungen** in der Reihenfolge eines typischen Ladens (Obst & Gemüse zuerst).
@@ -25,8 +28,11 @@ Geteilte Einkaufsliste fürs Handy (installierbare Web-App). Mehrere Leute bearb
 
 ## Ehrliche Grenzen
 
-- **Fotos, Screenshots und Handschrift** werden nicht gelesen. Das bräuchte Texterkennung bzw. ein KI-Modell
-  (kostet pro Bild, Bilder gingen an einen externen Dienst). Bewusst weggelassen; lässt sich später ergänzen.
+- **Texterkennung in Bildern** klappt gut bei Screenshots von normalem Text (z. B. Bildunterschriften), schlecht bei
+  Text auf Fotos, verspielten Schriften und Handschrift. Darum immer die Vorschau prüfen. Beim ersten Gebrauch lädt
+  die App einmalig etwa 3 bis 5 MB (Erkennungs-Software und deutsche Sprachdaten), danach geht es auch offline.
+- **Instagram-Links** werden nicht unterstützt: Instagram sperrt automatische Abrufe und verbietet sie in den
+  Nutzungsbedingungen. Stattdessen einen Screenshot machen. Rezepte, die nur im Video gesprochen werden, erfasst die App nicht.
 - **Rezept-Links** funktionieren nur bei Seiten, die ihre Zutaten maschinenlesbar anbieten (schema.org/Recipe).
   Das tun die meisten grossen Rezeptseiten, aber nicht alle. Sonst: Zutaten auf der Seite markieren, kopieren, als Text einfügen.
 - **Der Text-Parser arbeitet mit Regeln, nicht mit KI.** Sehr freie Formulierungen ("und für Samstag noch was zum
@@ -101,6 +107,7 @@ Aufbau:
 | `js/parse.js` | Text → Artikel (Mengen, Einheiten, Notizen, WhatsApp, Aufzählungen) |
 | `js/categories.js` | Artikel → Abteilung, Reihenfolge im Laden |
 | `js/merge.js` | Zusammenführen mit bestehenden Artikeln |
+| `js/ocr.js` | Texterkennung in Bildern, im Browser (Tesseract.js vom CDN) |
 | `js/store-local.js` / `js/store-cloud.js` | Speicher auf dem Gerät bzw. in Supabase mit Live-Sync |
 | `js/app.js` | Oberfläche |
 | `supabase/schema.sql` | Tabellen, Zugriffsregeln, Beitritt per Code |

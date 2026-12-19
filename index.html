@@ -98,11 +98,15 @@
         <h2>Liste importieren</h2>
         <p class="hint">Füge Text aus WhatsApp, Notizen, E-Mail oder einer Webseite ein, oder einen Link zu einem Rezept.
           Aufzählungszeichen, Kästchen, Mengen und Zeitstempel werden automatisch erkannt.</p>
-        <textarea id="impText" rows="9" placeholder="- 2 l Milch&#10;- Eier, Brot&#10;- 500 g Mehl&#10;&#10;oder https://…/rezept"></textarea>
+        <textarea id="impText" rows="9" placeholder="- 2 l Milch&#10;- Eier, Brot&#10;- 500 g Mehl&#10;&#10;oder https://…/rezept&#10;oder Screenshot hier einfügen"></textarea>
         <div class="row wrap">
           <button type="button" id="impPaste" class="secondary">Aus Zwischenablage</button>
           <label class="secondary file">Textdatei<input id="impFile" type="file" accept=".txt,.csv,.md,text/plain,text/csv,text/markdown" hidden></label>
+          <label class="primary file">Screenshot / Foto<input id="impImage" type="file" accept="image/*" multiple hidden></label>
         </div>
+        <p class="hint">Bilder werden direkt auf deinem Gerät gelesen und nicht hochgeladen. Am besten klappt es mit
+          Screenshots der Bildunterschrift. Text auf Fotos oder in verspielter Schrift wird oft falsch gelesen.</p>
+        <div id="impProgress" class="progress" hidden><span></span><progress max="1" value="0"></progress></div>
         <p id="impError" class="error" hidden></p>
         <div class="actions">
           <button value="cancel" class="secondary">Abbrechen</button>

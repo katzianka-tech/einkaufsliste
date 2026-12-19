@@ -1,7 +1,7 @@
 // Oberfläche der Einkaufsliste. Daten kommen aus store-local.js oder store-cloud.js.
 // Alle Texte von Nutzern werden mit textContent gesetzt, nie als HTML.
 
-import { parseText, parseItem, formatItem, scaleAmount } from './parse.js';
+import { parseText, parseItem, formatItem, scaleAmount, cleanOcrText } from './parse.js';
 import { CATEGORIES, categorize, categoryRank } from './categories.js';
 import { planMerge } from './merge.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
@@ -418,11 +418,86 @@ $('importBtn').addEventListener('click', () => openImport());
 
 $('impPaste').addEventListener('click', async () => {
   try {
+    // Bild in der Zwischenablage? (nicht alle Browser unterstützen das)
+    if (navigator.clipboard.read) {
+      try {
+        const items = await navigator.clipboard.read();
+        const files = [];
+        for (const it of items) {
+          const type = it.types.find((t) => t.startsWith('image/'));
+          if (type) files.push(new File([await it.getType(type)], 'zwischenablage', { type }));
+        }
+        if (files.length) { importImages(files); return; }
+      } catch { /* weiter mit Text */ }
+    }
     const t = await navigator.clipboard.readText();
     $('impText').value = t;
   } catch {
     impError('Zugriff auf die Zwischenablage nicht erlaubt. Bitte lange ins Textfeld tippen und „Einfügen" wählen.');
   }
+});
+
+// ---------- Bilder: Screenshot auswählen, einfügen oder hineinziehen ----------
+function setProgress(label, value) {
+  const box = $('impProgress');
+  box.hidden = label == null;
+  if (label == null) return;
+  box.querySelector('span').textContent = value > 0 ? `${label} … ${Math.round(value * 100)} %` : `${label} …`;
+  box.querySelector('progress').value = value || 0;
+}
+
+let ocrBusy = false;
+async function importImages(files) {
+  const images = [...files].filter((f) => f.type.startsWith('image/'));
+  if (!images.length || ocrBusy) return;
+  if (images.some((f) => f.size > 25_000_000)) { impError('Bild ist zu gross (max. 25 MB).'); return; }
+  ocrBusy = true;
+  impError('');
+  for (const id of ['impNext', 'impPaste']) $(id).disabled = true;
+  setProgress('Starte Texterkennung', 0);
+  try {
+    const { recognizeImages } = await import('./ocr.js');
+    const raw = await recognizeImages(images, setProgress);
+    const text = cleanOcrText(raw);
+    const box = $('impText');
+    box.value = [box.value.trim(), text].filter(Boolean).join('\n\n');
+    const parsed = parseText(box.value);
+    if (!parsed.items.length) {
+      impError('Im Bild wurden keine Zutaten erkannt. Ist der Text gut lesbar und nicht zu klein? Du kannst ihn auch abtippen.');
+      return;
+    }
+    buildPreview(parsed.items, { title: 'Aus Bild erkannt', servings: parsed.servings, urls: parsed.urls });
+  } catch (e) {
+    impError(e.message);
+  } finally {
+    ocrBusy = false;
+    setProgress(null);
+    for (const id of ['impNext', 'impPaste']) $(id).disabled = false;
+  }
+}
+
+$('impImage').addEventListener('change', (e) => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  importImages(files);
+});
+
+// Screenshot aus der Zwischenablage (z. B. Cmd+Shift+4 am Mac, dann Cmd+V)
+$('impText').addEventListener('paste', (e) => {
+  const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+  if (files.length) { e.preventDefault(); importImages(files); }
+});
+
+// Bild oder Textdatei ins Textfeld ziehen
+$('impText').addEventListener('dragover', (e) => { e.preventDefault(); $('impText').classList.add('drop'); });
+$('impText').addEventListener('dragleave', () => $('impText').classList.remove('drop'));
+$('impText').addEventListener('drop', async (e) => {
+  e.preventDefault();
+  $('impText').classList.remove('drop');
+  const files = [...e.dataTransfer.files];
+  const text = files.find((f) => !f.type.startsWith('image/') && f.size < 1_000_000);
+  if (text) $('impText').value = await text.text();
+  importImages(files);
 });
 
 $('impFile').addEventListener('change', async (e) => {

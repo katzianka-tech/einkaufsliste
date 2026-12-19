@@ -302,6 +302,8 @@ export function parseText(input) {
       if (!line) continue;
     }
     if (SYSTEM_LINES.some((re) => re.test(line))) continue;
+    // Nur Hashtags oder Erwähnungen ("#pasta #herbst", "@kochen_mit_lea")
+    if (line.split(/\s+/).every((w) => /^[#@]/.test(w))) continue;
 
     // Markdown-Überschrift oder "Obst:" als Abschnitt
     const md = line.match(/^#{1,6}\s*(.+)$/);
@@ -348,6 +350,56 @@ export function parseText(input) {
     }
   }
   return result;
+}
+
+// ---------- Texterkennung (Screenshots) ----------
+// Bedienelemente von Instagram, TikTok, Facebook usw., die auf Screenshots mitgelesen werden
+const SOCIAL_UI = [
+  /^gefällt\b/i, /\bgefällt .*mal\b/i, /^\d[\d.,' ]*\s*(?:likes?|mal gefällt|kommentare?|comments?|aufrufe|views)\b/i,
+  /kommentare? (?:ansehen|anzeigen)/i, /view all .*comments/i, /^antworten$/i, /^reply$/i,
+  /übersetzung anzeigen/i, /see translation/i, /^(?:mehr|more|\.\.\. ?mehr|mehr anzeigen|weniger)$/i,
+  /^vor \d+\s*(?:sek|min|std|stunden?|tag(?:en)?|wochen?|monat(?:en)?|jahr(?:en)?)/i, /^\d+\s*(?:min|h|d|w)\.?$/i,
+  /\b(?:folgen|follow|gesponsert|sponsored|originalton|original audio|audio)\b/i,
+];
+
+/**
+ * Säubert Text aus der Texterkennung, bevor er an parseText geht:
+ * entfernt Bedienelemente, Benutzernamen und Fliesstext und korrigiert typische Lesefehler.
+ */
+export function cleanOcrText(text) {
+  const out = [];
+  for (let line of String(text || '').replace(/\r\n?/g, '\n').split('\n')) {
+    line = line.replace(/[|¦]/g, ' ').replace(/\s{2,}/g, ' ').trim();
+    if (!line) continue;
+    // Aufzählungspunkte werden oft als "*", "e", "o", "°", "»" gelesen
+    line = line.replace(/^(?:[*•·°»«>~=+]|[eoa©®](?=\s+[\d½¼¾A-ZÄÖÜa-zäöü]))\s+/, '- ');
+    // Häufige Lesefehler
+    line = line
+      .replace(/\b(?:fiir|fur|flr|fiur|fÜr)\b/g, 'für')
+      .replace(/(\d)\s?[lI](?=\d)/g, '$11') // "1l0 g" → "110 g"
+      .replace(/\b(\d+)[oO](?=\s|g\b|ml\b|$)/g, '$10') // "10O g" → "100 g"
+      .replace(/(^|[\s-])[°*•·eEo]?Y[%z](?=\s)/g, '$1½') // "½" wird oft als "Y%" gelesen
+      .replace(/\bT[Il1|]L\b/g, 'TL').replace(/\bE[Il1|]L\b/g, 'EL')
+      .replace(/(\d)\s?(?:di|Di|DI|dI|d1)\b/g, '$1 dl')
+      .replace(/(\d)\s?m1\b/g, '$1 ml')
+      .replace(/(\d) 9 (?=[A-ZÄÖÜ])/g, '$1 g '); // "250 9 Spaghetti" → "250 g Spaghetti"
+    const words = line.split(/\s+/);
+    const letters = (line.match(/\p{L}/gu) || []).length;
+    if (letters < 2) continue; // Symbole, Symbolleisten ("♡ 💬 ➤", "OP® >")
+    if (letters / line.replace(/\s/g, '').length < 0.5 && !/\d/.test(line)) continue;
+    if (line.length <= 5 && /[^\p{L}\p{N}\s.,-]/u.test(line)) continue; // Reste von Symbolen ("OCI>")
+    if (/^\p{Lu}{5,}$/u.test(line)) continue; // Titel in Grossbuchstaben ("SHAKSHUKA")
+    if (SOCIAL_UI.some((re) => re.test(line))) continue;
+    // Zeile beginnt mit einem Benutzernamen (enthält _ oder .), z. B. "kochen_mit_lea Cremige Pasta"
+    if (/^[a-z0-9]+[._][a-z0-9._]+$/i.test(words[0]) && !/^\d+[.,]\d+$/.test(words[0])) continue;
+    // Fliesstext: lange Zeilen ohne Menge vorne, Satzgrenzen mitten in der Zeile, einzelne Satzenden
+    const startsWithAmount = /^(?:-\s*)?[\d½¼¾⅓]/.test(line);
+    if (!startsWithAmount && words.length >= 7) continue;
+    if (!startsWithAmount && /[a-zäöü]{2}[.!?]\s+[A-ZÄÖÜ]/.test(line)) continue;
+    if (words.length === 1 && /[.!?]$/.test(line)) continue;
+    out.push(line);
+  }
+  return out.join('\n');
 }
 
 /** Formatiert einen Posten als eine Zeile Text, z. B. "500 g Mehl (Type 405)". Gegenstück zu parseItem. */
