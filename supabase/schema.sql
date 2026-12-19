@@ -203,13 +203,16 @@ drop policy if exists "Mitglieder löschen Artikel" on public.items;
 create policy "Mitglieder löschen Artikel" on public.items
   for delete to authenticated using (public.is_member(list_id));
 
--- Spalten, die nur über die Aktionen oben geändert werden dürfen
-revoke update on public.lists from authenticated, anon;
-grant update (name) on public.lists to authenticated;
-revoke all on public.list_members from anon;
-revoke insert, update, delete on public.list_members from authenticated;
-revoke all on public.items from anon;
-revoke all on public.lists from anon;
+-- Tabellenrechte ausdrücklich vergeben. Neuere Supabase-Projekte geben neue Tabellen nicht mehr
+-- automatisch frei; ohne diese Zeilen meldet die App "permission denied for table ...".
+-- Wer welche Zeilen sieht, regeln weiterhin die Policies oben.
+grant usage on schema public to authenticated;
+revoke all on public.lists, public.list_members, public.items from anon;
+revoke all on public.lists, public.list_members, public.items from authenticated;
+grant select on public.lists to authenticated;
+grant update (name) on public.lists to authenticated;   -- nur umbenennen, Code nur per renew_join_code
+grant select on public.list_members to authenticated;   -- eintragen/austreten nur über join_list/leave_list
+grant select, insert, update, delete on public.items to authenticated;
 
 -- ---------- Echtzeit ----------
 -- Änderungen an Artikeln und Listen werden live an alle Mitglieder verteilt.

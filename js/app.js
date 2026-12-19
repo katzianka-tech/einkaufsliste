@@ -558,6 +558,10 @@ async function start() {
     await handleUrlParams();
   } catch (e) {
     fail(e);
+    // Ohne geladene Liste nichts annehmen, sonst gehen Eingaben verloren
+    for (const id of ['addInput', 'importBtn', 'shareBtn', 'listBtn']) $(id).disabled = true;
+    $('addForm').querySelector('button[type=submit]').disabled = true;
+    $('list').textContent = '';
     $('empty').hidden = false;
     $('empty').textContent = `Verbindung fehlgeschlagen: ${e.message}`;
   }
