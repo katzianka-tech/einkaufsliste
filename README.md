@@ -56,8 +56,13 @@ einmalig ein kostenloses Supabase-Projekt (Datenbank mit Echtzeit-Updates). Aufw
 
 ### 2. Rezept-Import aktivieren (optional)
 
-Dafür muss die Funktion `supabase/functions/recipe` in dein Projekt hochgeladen werden. Am einfachsten mit der
-Supabase-Kommandozeile auf deinem Computer (braucht Node.js):
+Dafür muss die Funktion `recipe` in dein Projekt hochgeladen werden.
+
+**Ohne Programme, im Dashboard:** Unter **Edge Functions** eine neue Funktion über den Editor anlegen, Name genau
+`recipe`, und den ganzen Inhalt von [`supabase/functions/recipe/standalone.ts`](supabase/functions/recipe/standalone.ts)
+einfügen. Diese Datei wird aus `extract.js` und `handler.js` erzeugt (`npm run build:function`).
+
+**Mit der Supabase-Kommandozeile** auf deinem Computer (braucht Node.js):
 
 ```bash
 npx supabase login

@@ -5,6 +5,7 @@
   "description": "Geteilte Einkaufsliste als PWA",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "start": "npx --yes serve -l 8080 ."
+    "start": "npx --yes serve -l 8080 .",
+    "build:function": "node scripts/build-standalone.mjs"
   }
 }
