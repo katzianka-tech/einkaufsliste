@@ -8,6 +8,8 @@
   --on-brand: #0e2f31;     /* Text auf der Jahresfarbe (7.99:1) */
   --accent: #236467;       /* dunklere Stufe für Text, Haken, Fokus (6.8:1 auf Weiss) */
   --accent-soft: #e6f4f4;  /* helle Tönung für Hinterlegungen */
+  --bar-track: var(--brand);   /* Fortschrittsbalken unter der Kopfzeile */
+  --bar-fill: var(--accent);   /* mind. 3:1 zur Spur (hier 3.7:1) */
   --bg: #f5f8f8;
   --card: #ffffff;
   --text: #1a2121;
@@ -21,6 +23,8 @@
   :root {
     --accent: #85ced1;     /* auf dunklem Grund trägt die Jahresfarbe selbst (10:1) */
     --accent-soft: #1c3536;
+    --bar-track: #2b4a4c;
+    --bar-fill: var(--brand);
     --bg: #111616;
     --card: #192020;
     --text: #e6eded;
@@ -47,10 +51,12 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .top {
   position: sticky; top: 0; z-index: 5;
   display: flex; align-items: center; gap: 8px;
-  padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 14px;
   background: var(--bg);
-  border-bottom: 3px solid var(--brand);
 }
+.bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--bar-track); }
+.bar span { display: block; height: 100%; width: 0; background: var(--bar-fill); transition: width .3s ease; }
+.progress-text { margin: -4px 18px 0; font-size: .85rem; color: var(--muted); }
 .list-switch {
   display: flex; align-items: center; gap: 4px; min-width: 0;
   background: none; border: 0; padding: 4px 2px; font-size: 1.25rem; font-weight: 700; cursor: pointer;
@@ -74,7 +80,11 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
   border-radius: var(--radius); padding: 10px 16px; border: 1px solid transparent; cursor: pointer; font-weight: 600;
   white-space: nowrap;
 }
-.primary { background: var(--brand); color: var(--on-brand); }
+.primary {
+  background: var(--brand); color: var(--on-brand);
+  border-color: color-mix(in srgb, var(--brand), #000 22%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+}
 .add .primary { font-size: 1.4rem; line-height: 1; padding: 8px 16px; }
 .secondary { background: var(--card); border-color: var(--line); }
 .danger { background: none; border-color: var(--danger); color: var(--danger); }
@@ -91,13 +101,13 @@ main { padding: 0 14px; }
 .item:first-child { border-top: 0; }
 .item .tick {
   flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0;
-  background: none; border: 0; padding: 12px 6px 12px 12px; text-align: left; cursor: pointer;
+  background: none; border: 0; padding: 14px 6px 14px 12px; min-height: 56px; text-align: left; cursor: pointer;
 }
 .box {
-  flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--muted);
+  flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--muted);
   display: grid; place-items: center;
 }
-.box svg { width: 14px; height: 14px; stroke-width: 3; opacity: 0; }
+.box svg { width: 16px; height: 16px; stroke-width: 3; opacity: 0; }
 .item.done .box { background: var(--accent); border-color: var(--accent); color: var(--card); }
 .item.done .box svg { opacity: 1; }
 .txt { min-width: 0; display: flex; flex-direction: column; }
@@ -106,7 +116,7 @@ main { padding: 0 14px; }
 .note { font-size: .82rem; color: var(--muted); }
 .item.done .main { text-decoration: line-through; color: var(--muted); }
 .item.done .qty { color: var(--muted); }
-.item .more { background: none; border: 0; padding: 12px 14px; color: var(--muted); cursor: pointer; }
+.item .more { background: none; border: 0; padding: 13px; min-width: 48px; min-height: 48px; align-self: stretch; color: var(--muted); cursor: pointer; }
 .item.flash { animation: flash 1.2s ease-out; }
 @keyframes flash { from { background: var(--accent-soft); } to { background: transparent; } }
 
@@ -175,7 +185,9 @@ dialog::backdrop { background: rgba(0,0,0,.4); }
 @media (max-width: 420px) { .preview .cat { display: none; } }
 
 .file { cursor: pointer; }
-.sheet label.file { display: inline-block; font-size: 1rem; }
+.sheet label.file { display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+.sources { display: flex; gap: 8px; }
+.sources > * { flex: 1; min-width: 0; padding-left: 8px; padding-right: 8px; text-align: center; }
 .sheet label.primary { color: var(--on-brand); }
 .sheet label.secondary { color: var(--text); }
 .progress { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; color: var(--muted); }

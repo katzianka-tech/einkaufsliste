@@ -24,6 +24,7 @@
     <button id="shareBtn" class="icon-btn" title="Teilen" aria-label="Liste teilen">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>
     </button>
+    <div id="progress" class="bar" role="progressbar" aria-label="Einkaufsfortschritt" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><span></span></div>
   </header>
 
   <form id="addForm" class="add" autocomplete="off">
@@ -32,6 +33,7 @@
     <button type="button" id="importBtn" class="secondary">Import</button>
   </form>
 
+  <p id="progressText" class="progress-text" hidden></p>
   <main id="list" aria-live="polite"></main>
 
   <p id="empty" class="empty" hidden>
@@ -97,16 +99,14 @@
     <form method="dialog" class="sheet wide" id="importForm">
       <section id="impStep1">
         <h2>Liste importieren</h2>
-        <p class="hint">Füge Text aus WhatsApp, Notizen, E-Mail oder einer Webseite ein, oder einen Link zu einem Rezept.
-          Aufzählungszeichen, Kästchen, Mengen und Zeitstempel werden automatisch erkannt.</p>
-        <textarea id="impText" rows="9" placeholder="- 2 l Milch&#10;- Eier, Brot&#10;- 500 g Mehl&#10;&#10;oder https://…/rezept&#10;oder Screenshot hier einfügen"></textarea>
-        <div class="row wrap">
-          <button type="button" id="impPaste" class="secondary">Aus Zwischenablage</button>
+        <p class="hint">Text oder Rezept-Link einfügen, oder eine Quelle wählen.</p>
+        <textarea id="impText" rows="8" placeholder="- 2 l Milch&#10;- Eier, Brot&#10;- 500 g Mehl&#10;&#10;oder https://…/rezept&#10;oder Screenshot hier einfügen"></textarea>
+        <div class="sources">
+          <button type="button" id="impPaste" class="secondary">Einfügen</button>
           <label class="secondary file">Textdatei<input id="impFile" type="file" accept=".txt,.csv,.md,text/plain,text/csv,text/markdown" hidden></label>
-          <label class="primary file">Screenshot / Foto<input id="impImage" type="file" accept="image/*" multiple hidden></label>
+          <label class="secondary file">Screenshot<input id="impImage" type="file" accept="image/*" multiple hidden></label>
         </div>
-        <p class="hint">Bilder werden direkt auf deinem Gerät gelesen und nicht hochgeladen. Am besten klappt es mit
-          Screenshots der Bildunterschrift. Text auf Fotos oder in verspielter Schrift wird oft falsch gelesen.</p>
+        <p class="hint">Bilder werden nur auf deinem Gerät gelesen. Screenshots der Bildunterschrift klappen am besten.</p>
         <div id="impProgress" class="progress" hidden><span></span><progress max="1" value="0"></progress></div>
         <p id="impError" class="error" hidden></p>
         <div class="actions">

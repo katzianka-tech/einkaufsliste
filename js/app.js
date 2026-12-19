@@ -140,6 +140,16 @@ function itemRow(it) {
   return row;
 }
 
+function renderProgress(done, total) {
+  const bar = $('progress');
+  bar.querySelector('span').style.width = total ? `${(done / total) * 100}%` : '0';
+  bar.setAttribute('aria-valuemax', String(total));
+  bar.setAttribute('aria-valuenow', String(done));
+  const text = $('progressText');
+  text.hidden = total === 0;
+  text.textContent = done === total ? `Alles erledigt (${total})` : `${done} von ${total} erledigt`;
+}
+
 function render(flashIds = []) {
   const main = $('list');
   main.textContent = '';
@@ -166,6 +176,7 @@ function render(flashIds = []) {
   }
 
   $('empty').hidden = state.items.length > 0;
+  renderProgress(done.length, state.items.length);
   for (const id of flashIds) main.querySelector(`[data-id="${CSS.escape(id)}"]`)?.classList.add('flash');
 }
 
