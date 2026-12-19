@@ -32,7 +32,7 @@ const state = {
 
 // ---------- Hinweise ----------
 let toastTimer;
-function toast(message, undo) {
+function toast(message, undo, duration) {
   const t = $('toast');
   t.querySelector('span').textContent = message;
   const b = t.querySelector('button');
@@ -40,7 +40,7 @@ function toast(message, undo) {
   b.onclick = undo ? () => { t.hidden = true; undo(); } : null;
   t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, undo ? 6000 : 3500);
+  toastTimer = setTimeout(() => { t.hidden = true; }, duration || (undo ? 6000 : 3500));
 }
 
 function fail(e) {
@@ -209,13 +209,13 @@ function summary({ added, merged }) {
   return parts.join(', ') || 'Nichts Neues';
 }
 
-async function removeItems(ids, message) {
+async function removeItems(ids, message, undoDuration) {
   const removed = state.items.filter((i) => ids.includes(i.id));
   await mutate(() => { state.items = state.items.filter((i) => !ids.includes(i.id)); },
     () => state.store.deleteItems(ids));
   toast(message, async () => {
     await mutate(() => { state.items.push(...removed); }, () => state.store.addItems(state.listId, removed));
-  });
+  }, undoDuration);
 }
 
 function clearDone() {
@@ -329,6 +329,18 @@ $('renameBtn').addEventListener('click', async () => {
     renderHeader();
     renderLists();
   } catch (e) { fail(e); }
+});
+
+// Alle Artikel löschen, auch nicht abgehakte. Schutz vor Versehen: versteckt unter "Diese Liste verwalten",
+// Rückfrage mit Anzahl, danach 10 Sekunden "Rückgängig".
+$('clearAllBtn').addEventListener('click', () => {
+  const n = state.items.length;
+  const l = currentList();
+  if (!n) { toast('Die Liste ist schon leer.'); return; }
+  const shared = state.store.mode === 'cloud' ? '\n\nAchtung: Die Artikel verschwinden auch bei allen, mit denen du die Liste teilst.' : '';
+  if (!confirm(`Wirklich alle ${n} Artikel aus „${l.name}" löschen, auch die noch nicht eingekauften?${shared}`)) return;
+  $('dlgLists').close();
+  removeItems(state.items.map((i) => i.id), `Alle ${n} Artikel gelöscht`, 10000);
 });
 
 $('leaveBtn').addEventListener('click', async () => {

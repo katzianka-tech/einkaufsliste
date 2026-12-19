@@ -1,6 +1,6 @@
 // Service Worker: speichert die App, damit sie auch offline startet.
 // Bei Änderungen an den Dateien VERSION erhöhen, sonst sehen Nutzer die alte Version.
-const VERSION = 'einkauf-v4';
+const VERSION = 'einkauf-v5';
 const FILES = [
   './', 'index.html', 'css/style.css', 'js/app.js', 'js/parse.js', 'js/categories.js', 'js/merge.js',
   'js/config.js', 'js/store-local.js', 'js/store-cloud.js', 'js/ocr.js',
